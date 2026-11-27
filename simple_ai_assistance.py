@@ -1,19 +1,22 @@
+import os 
+
 from openai import OpenAI
 from dotenv import load_dotenv
-from tools import TOOLS, FUNCTION_NAME_TO_FUNCTION_MAP
-import json
 
-import tools  
+from tools import TOOLS,run_tool
+from utilities.utilities import log
+
 load_dotenv()
-import os 
+
 client = OpenAI(
     base_url=os.getenv("BASE_URL"),
     api_key=os.getenv("API_KEY")
 )
 messages = []
+MAX_STEPS=5
 messages.append({
     "role":"system",
-    "content":"act like a good llm and give precise answer what user asks for, if you don't know the answer then say 'I don't know' and don't make up any in text format"
+    "content":"act like a good chatgpt assistant, if you don't know the answer then say 'I don't know'"
 })     
 while True:
     user_input = input("\nKrishna: ")
@@ -24,7 +27,8 @@ while True:
         "content":user_input
    })
     #chained tool calling  
-    while True:
+    step=0
+    while True and step<MAX_STEPS:
             response = client.chat.completions.create(
                       model=os.getenv("MODEL"),
                       messages=messages,
@@ -33,20 +37,22 @@ while True:
             msg = response.choices[0].message
             if not msg.tool_calls:
                 break
+            log(f"step {step+1}: model requested {len(msg.tool_calls)}")
             messages.append(msg)
             for tool_call in msg.tool_calls:
-                              func_name = tool_call.function.name
-                              func_args = json.loads(tool_call.function.arguments or "{}")
-                              fn = FUNCTION_NAME_TO_FUNCTION_MAP[func_name]
-                              result = fn(**func_args)
+                              result=run_tool(tool_call)
                               messages.append({
                                       "role": "tool",
                                       "tool_call_id": tool_call.id,  # Note: OpenAI API standard ke mutabiq ye 'tool_call_id' hota hai
                                       "content": str(result),
-                              }) 
-    messages.append({
-        "role": "assistant",
-        "content": msg.content
-    })
-
-    print("Assistant: " + msg.content)
+                              })
+            step += 1 
+    else:
+        fallback="sorry, i could not finish the task within the step limit"
+        messages.append({
+            "role": "assistant",
+            "content": fallback
+        })
+        print("Assistant: " + fallback)
+        continue
+    print("Assistant: " + (msg.content or ""))   
