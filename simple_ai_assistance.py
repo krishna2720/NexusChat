@@ -29,17 +29,17 @@ while True:
     #chained tool calling  
     step=0
     while True and step<MAX_STEPS:
-           # response = client.chat.completions.create(
-            #         messages=messages,
-             #         tools=TOOLS,
-              #
-              #   )
-           # msg = response.choices[0].message
-            #if not msg.tool_calls:
-             #   break
-            #log(f"step {step+1}: model requested {len(msg.tool_calls)}")
-           # messages.append(msg)
-            stream
+            response = client.chat.completions.create(
+                    model=os.getenv("MODEL"),
+                    messages=messages,
+                    tools=TOOLS,
+           
+              )
+            msg = response.choices[0].message
+            if not msg.tool_calls:
+                break
+            log(f"step {step+1}: model requested {len(msg.tool_calls)}")
+            messages.append(msg)
             for tool_call in msg.tool_calls:
                               result=run_tool(tool_call)
                               messages.append({
