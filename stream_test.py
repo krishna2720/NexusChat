@@ -1,7 +1,5 @@
-# standard library imports
 import os
 
-# Third-party imports
 from openai import OpenAI
 from dotenv import load_dotenv
 
@@ -33,4 +31,4 @@ for chunk in stream:
 
 
 print("\nFull response:")
-print(full_response) #I will send this to LLM for history
+print(full_response) 
